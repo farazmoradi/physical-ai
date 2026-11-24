@@ -16,7 +16,8 @@ Read this first. It summarizes a long cloud Claude Code session so a new session
 | `plans/one-shot-robot-learning.md` | Big-picture plan for a Shiraz-style system: datasets, simulators, models, phases |
 | `plans/robot-harness-landscape.md` | GitHub survey of robot eval and agent harnesses + gaps |
 | `plans/one-shot-benchmark.md` | **The current plan**: protocol, baselines, harness design, timeline, compute options |
-| `papers/glyphbench.md` | Notes on the GlyphBench paper (LLM RL game suite); parked, will revisit |
+| `papers/glyphbench.md` (+ `.pdf`) | Notes on the GlyphBench paper (LLM RL game suite) and the downloaded PDF |
+| `plans/project-candidates.md` | Running list of project ideas from papers. #1: fine-tuned small model vs frontier models on GlyphBench |
 
 ## Key decisions so far
 - Robot policy loop understood as: camera frames + joint state → model → chunk of joint targets (~50 Hz) → low-level motor controller. Eval harness = reset → run loop → judge final state from sim → repeat over seeds → success rate.
