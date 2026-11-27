@@ -16,3 +16,15 @@ One file per company in [`companies/`](companies/). Visual side-by-side comparis
 - Last updated: 2026-11-06.
 - The company websites could not be fetched directly from the research environment (network policy blocked them), so these notes are built from web search results: company docs/profiles where indexed, press, PitchBook, Crunchbase, Tracxn, etc.
 - Data aggregators often disagree; conflicts are called out in each file. Verify before relying on funding/HQ figures.
+
+## Running LeWorldModel (Push-T) on the Mac
+
+LeWorldModel (LeWM, arXiv 2603.19312) reaches **92% (46/50) on Push-T** on the M1 through MPS (the paper reports 96%), at about 3 s per CEM plan.
+
+- Code: `external/le-wm/`, a gitignored clone of lucas-maes/le-wm with its own `.venv`. Local patches: `eval.py` picks cuda → mps → cpu; `config/eval/solver/cem.yaml` sets the device to `mps`.
+- Rebuild the venv whenever the repo moves (venvs hardcode their paths):
+  `cd external/le-wm && uv venv --python=3.10 && uv pip install "stable-worldmodel[train,env]==0.1.0" h5py hdf5plugin`
+- Pin **stable-worldmodel==0.1.0**: 0.1.1 removed `HDF5Dataset`, which le-wm needs.
+- `scripts/convert_lewm_hf.py` renames the old HF ViT keys (quentinll/lewm-pusht) to the current names; the output loads strictly (18M params).
+- Data lives outside the repo in `~/.stable-wm` (dataset 43 GB, `checkpoints/pusht_lewm/`, episode videos). Always set `STABLEWM_HOME=$HOME/.stable-wm`.
+- Run: `cd external/le-wm && source .venv/bin/activate && STABLEWM_HOME=$HOME/.stable-wm python eval.py --config-name=pusht.yaml policy=pusht_lewm` (add `eval.num_eval=2` for a smoke test).
