@@ -33,6 +33,17 @@ Read this first. It summarizes a long cloud Claude Code session so a new session
 3. Apply for GPU credits (Modal, Lambda Research Grant); add RLBench + Instant Policy for comparison with published numbers.
 4. Later: SO-101 arm via LeRobot for real-world demos.
 
+## Update 2026-11-27: LeWorldModel running on the Mac
+Direction shifted to **world models** (see `plans/world-models-proposal.md` v2: LeRobot world-model metrics, WM-Rank flagship). First hands-on step done:
+- **LeWorldModel (LeWM, arXiv 2603.19312) on Push-T: 92% success (46/50)** on the M1 via MPS; paper reports 96%. ~3 s per CEM plan.
+- Code: `external/le-wm/` (gitignored clone of lucas-maes/le-wm) with its own `.venv`. **The venv must be rebuilt after moving the repo** (venvs hardcode paths): `uv venv --python=3.10 && uv pip install "stable-worldmodel[train,env]==0.1.0" h5py hdf5plugin`.
+- Local patches in the clone: `eval.py` picks cuda→mps→cpu; `config/eval/solver/cem.yaml` device `mps`.
+- Pin **stable-worldmodel==0.1.0**: 0.1.1 removed `HDF5Dataset`, which le-wm needs. (Possible small PR to le-wm.)
+- `scripts/convert_lewm_hf.py`: renames old HF ViT keys (quentinll/lewm-pusht) to the new names; output loads strictly (18M params). Possible first PR to le-wm.
+- Data lives **outside the repo** in `~/.stable-wm` (always `export STABLEWM_HOME=$HOME/.stable-wm`): `datasets/pusht_expert_train.h5` (43 GB), `checkpoints/pusht_lewm/`, and `env_0..49.mp4` episode videos.
+- Run: `cd external/le-wm && source .venv/bin/activate && STABLEWM_HOME=$HOME/.stable-wm python eval.py --config-name=pusht.yaml policy=pusht_lewm` (add `eval.num_eval=2` for a smoke test).
+- Next options: visualize real vs imagined rollout; WM-Rank v0 (does LeWM rank Push-T policies correctly?); commit + push (local commit 7f761bc is not pushed yet).
+
 ## Working setup
 - Cloud session: research, code, docs, CPU tests; pushes to this branch.
 - Mac session: `git pull` this branch, run hardware-dependent work.

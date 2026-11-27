@@ -1,138 +1,173 @@
-# World models for robotics: landscape, research proposal, and 1:1 course plan
+# World models for robotics: landscape, gap-closing plan, and research proposal
 
-*Drafted 2026-11-23. Landscape facts come from web search; several sources disagree on dates. Check the primary papers and announcements before citing.*
+*v1 drafted 2026-11-23. **v2 revised 2026-11-24**: reorganized around closing the gaps for the roles in [`../jobs/`](../jobs/) through open-source contributions and public projects. Landscape facts come from web search; several sources disagree on dates. Check primary papers, repos and release notes before citing.*
 
 ---
 
 ## Part 1. Where world models are now (late 2026)
 
-### What a world model is, in one line
-A model that predicts **what happens next given the current state and an action**: `(observation_t, action_t) → observation_t+1`, sometimes with reward or success too. A robot or car can then "imagine" outcomes before acting, train inside it, or be tested inside it.
+A world model predicts **what happens next given the current state and an action**: `(observation_t, action_t) → observation_t+1`, sometimes with reward or success too. Robots and cars use it to imagine outcomes, train inside it, or be tested inside it.
 
-### The three architecture families
+### Three architecture families
 
-| Family | How it works | Examples (2025–2026) | Strengths / weaknesses |
+| Family | How it works | Examples (2025–2026) | Trade-offs |
 |---|---|---|---|
-| **1. Pixel / video generative** | Diffusion or autoregressive transformer generates future video frames, conditioned on actions, text, or layout | Genie 3 → **Genie 4** (DeepMind, announced Oct 27 2026), **NVIDIA Cosmos 3** (open weights, Jun 2026), **Wayve GAIA-3/GAIA-4**, **Waymo World Model** (built on Genie 3, camera + lidar, Feb 2026), RoboWorld (on Wan2.1), OSCAR | Photorealistic and human-checkable; very expensive; can drift, ignore the action, or "hallucinate success" |
-| **2. Latent predictive (JEPA-style)** | Predict the *embedding* of the future, not the pixels. Plan or score in latent space | **V-JEPA 2 / 2-AC** (Meta; 2.1 reported Mar 2026), LeWorldModel, VLA-JEPA, StageWAM | Much cheaper and more robust; can't be inspected visually; needs a decoder or probe to check |
-| **3. World-Action Models (WAMs)** | One network predicts both future frames/latents **and** the robot's actions. The world model becomes part of the policy | Cosmos Policy, Genie Envisioner, Motubrain, GreenWAM, Fast-WAM (world model only at training time), **π0.7** (Physical Intelligence, Apr 2026: generates images of intermediate steps) | The 2026 trend in manipulation. Open question: does the predicted future actually help the action, or is it decoration? ("Plausible Future, Wrong Choice", 2026) |
+| **Pixel / video generative** | Diffusion or autoregressive transformer generates future frames, conditioned on actions, text or layout | Genie 4 (DeepMind, Oct 2026), NVIDIA Cosmos 3 (open weights, Jun 2026), Wayve GAIA-3/4, Waymo World Model, LingBot-World (open), RoboWorld, OSCAR | Realistic, human-checkable; expensive; drift, action-ignoring, "hallucinated success" |
+| **Latent predictive (JEPA-style)** | Predict the embedding of the future, not pixels; plan in latent space | V-JEPA 2 / 2-AC (Meta, open weights), LeWorldModel, VLA-JEPA | Cheap, robust; hard to inspect |
+| **World-Action Models (WAMs)** | One network predicts future frames/latents **and** actions | Cosmos Policy, Genie Envisioner, Motubrain, Fast-WAM, OpenWAM, π0.7 | 2026 trend in manipulation; unclear how much the imagined future helps the action |
 
-Also important, from RL: **Dreamer-style latent models** (DreamerV3, Dreamer 4) that train a policy entirely inside an imagined world. These are small enough to train on one GPU.
+Plus **Dreamer-style latent models** (DreamerV3, Dreamer 4): train a policy entirely in imagination; small enough for one GPU.
 
-### Where people actually use them
+### Where they're used
+1. **Policy evaluation without real robots or cars.** The most mature use (Wayve GAIA-3/4, Waymo, WorldEval, RoboWorld, PiL-World).
+2. **Training data generation**: rare scenarios, visual variations of demos.
+3. **Inside the policy** (WAMs).
+4. **Planning** in latent space (V-JEPA 2-AC).
 
-1. **Evaluating policies without real robots or cars**. This is the most mature use today.
-   - Wayve GAIA-3 is explicitly aimed at offline evaluation. GAIA-4 adds radar and runs Wayve's driver closed-loop inside the model for safety testing.
-   - Waymo's World Model converts ordinary dashcam footage into scenarios its driver can be tested in.
-   - Manipulation: RoboWorld, PiL-World, StressDream (generating stress tests), DreamTrue (making the model actually follow actions).
-2. **Generating training data**: rare or dangerous scenarios (crashes, edge cases), and new visual variations of demos (lighting, textures).
-3. **As part of the policy** (WAMs, π0.7): predict the future, then act toward it.
-4. **Planning**: V-JEPA 2-AC style, search over actions in latent space to reach a goal image.
+**The open-source ecosystem has arrived:** LeRobot v0.6.0 (Jul 2026) added world-model policies (VLA-JEPA, FastWAM, LingBot-VA), a reward-models API, and a way to save what the robot *imagined* next to what actually happened. v0.7.0 shipped Nov 2026. Benchmarks such as **WorldArena** and **WorldEval** and the paper *"From Generation to Simulation: How Far Are World Models from Being True Simulators?"* (2026) show that "can we trust world models?" is now an active question.
 
-**Reality check:** MIT Technology Review (Oct 2026) argues these advances are still far from everyday deployment. The hard, unsolved parts are action faithfulness, long-horizon drift, and knowing *when* to trust the model.
-
-### How this maps to the companies in `companies/`
-
-| Company | World-model connection |
-|---|---|
-| **Veeda AI** | Pure world-model company: generative simulators for training and testing robots |
-| **WorldEngine** | Data flywheel; world models are a way to multiply "physical experience" |
-| **Kite ML** | Sim evals with pass/fail verdicts, dataset relighting (generative augmentation), real-to-sim twins. A learned world model is the natural next step for both evals and augmentation |
-| **Shiraz AI** | One-demo learning; a world model could generate variations of the single demo, or check a plan before the robot executes it |
-| **KavAI** | World model over industrial *sensor streams*, not video. Closest to your ECG/PPG time-series background |
-
-**The common thread:** every one of them needs a way to **trust a robot policy before it ships**. That is the gap your evaluation background fits.
+### Company map (see `companies/`)
+Veeda (world models for robot training/testing), WorldEngine (experience-data flywheel), Kite ML (sim evals, relighting, twins), Shiraz (one-demo learning), KavAI (sensor-stream world models). Common need: **trusting a policy before it ships**.
 
 ---
 
-## Part 2. Research proposal
+## Part 2. The gaps to close
+
+From the resume vs the AMI and Veeda postings (`jobs/`):
+
+| # | Gap | Asked for by |
+|---|---|---|
+| G1 | Video / vision / 3D modeling | All five roles |
+| G2 | World models, generative models (diffusion, flow), self-supervised learning | AMI ×2, Veeda World Models |
+| G3 | Distributed multi-GPU training (DDP/FSDP) | All five |
+| G4 | Open-source releases and contributions | AMI ×2, Veeda World Models, Veeda Sim |
+| G5 | ML publications in vision / robotics / world models | AMI SWE, Veeda World Models, Veeda ML Data |
+| G6 | Vision data labeling + data pipelines at scale | Veeda ML Data |
+| G7 | Simulation (MuJoCo / Isaac), C++ / CUDA | Veeda Simulation (largest gap; lowest priority) |
+
+**Already strong:** evaluation frameworks, post-training (SFT/GRPO/distillation), efficient inference, production ML, continuous signal processing, embedded C.
+
+**Strategy:** every activity must leave a **public artifact** (merged PR, repo release, dataset, blog post or paper) that can go on the resume. Depth in one ecosystem beats many drive-by PRs.
+
+---
+
+## Part 3. Open-source contributions
+
+### Primary: Hugging Face **LeRobot** (~3–5 h/week, ongoing)
+Why: it's the hub of open robot learning, it now has world-model policies and an imagined-vs-actual comparison, it runs on MuJoCo sims and the SO-101 arm, and it's Python/PyTorch, so you can contribute from day one. Veeda and Kite both build on this stack.
+
+Contribution ladder (check `CONTRIBUTING.md`, open issues and the v0.7.0 release notes first):
+1. **Weeks 1–2: get in.** Run the world-model policy examples on a sim env; fix doc or example breakages you hit; answer issues. *Artifact: 1–2 merged small PRs.*
+2. **Weeks 3–6: evaluation for world-model policies.** LeRobot can save imagined vs actual futures, but turning that into **metrics** (prediction error over horizon, action faithfulness, drift) is a natural evaluation contribution that plays to your strength. Propose it in an issue first. *Artifact: a merged feature PR.* (G2, G4)
+3. **Weeks 7–12: bring your project in.** Upstream the policy-ranking evaluation from Part 4 as a LeRobot example or plug-in. *Artifact: a feature or example PR.* (G4)
+
+### Secondary (pick at most one at a time)
+| Repo | What to contribute | Gaps |
+|---|---|---|
+| **MuJoCo / mjlab / MuJoCo Playground** | Small env or task additions, deterministic-replay tests, MJCF asset fixes | G7, G4 |
+| **V-JEPA 2 (Meta)** | Reproduce V-JEPA 2-AC planning at small scale; fix examples; add a small-env fine-tuning recipe | G1, G2 |
+| **MetaDrive** (driving) | Scenario or metric additions; useful if going the self-driving route | G7, G4 |
+| **NVIDIA Cosmos** (cookbooks) | A post-training recipe on a small robot dataset, once GPU credits arrive | G1, G2, G3 |
+
+---
+
+## Part 4. Flagship project (revised research proposal)
 
 ### Title
-**When can a learned world model be trusted to evaluate a robot policy?**
+**WM-Rank: when can a learned world model be trusted to evaluate a robot policy?**
 
-### Motivation
-Industry (Wayve, Waymo, Kite, 1X) is moving policy evaluation into learned world models because real-world testing is slow and costly. But a world model that looks realistic can still **rank policies wrongly**: it may ignore the action, drift over long horizons, or render success that would not happen. No cheap, reproducible setting exists where you can measure this against ground truth.
+### What changed from v1
+- It is now an **open-source library + benchmark** first and a paper second, built to plug into LeRobot and Gymnasium envs.
+- It includes a **JEPA-style latent model**, not only RSSM and diffusion, to cover AMI's SSL focus.
+- It has an explicit **multi-GPU scaling step** (G3) and a **labeling side project** (G6).
+- **Related work to position against:** WorldEval, WorldArena, *From Generation to Simulation* (2026). Our angle: a **cheap, controlled setting with simulator ground truth**, a **policy set of known quality**, **ranking fidelity** as the core metric, and **interventions** that improve it.
 
 ### Research questions
-1. **Ranking fidelity:** Given N policies of known quality, how well does success *inside* the world model correlate (Spearman ρ, pairwise accuracy) with true success?
-2. **Failure modes:** Which errors break ranking most: action-ignoring, long-horizon drift, or optimistic "hallucinated success"? How does that change with horizon length and policy quality?
-3. **Fixes:** Which cheap interventions improve ranking? Candidates:
-   - training on *off-policy and failure data*, not only expert demos
-   - counterfactual action augmentation (same state, different actions)
-   - re-anchoring every K steps to real observations
-   - latent (JEPA/RSSM) vs pixel prediction at equal compute
-   - an uncertainty score that flags "don't trust this rollout"
+1. **Ranking fidelity:** does success inside the world model rank N policies the same way the simulator does (Spearman ρ, pairwise accuracy)?
+2. **Failure modes:** which errors break ranking: action-ignoring, long-horizon drift, or optimistic hallucinated success? How does that vary with horizon and policy quality?
+3. **Fixes:** failure and off-policy training data, counterfactual actions, re-anchoring every K steps, latent vs pixel at matched compute, an uncertainty flag for untrusted rollouts.
 
-### Why this setting is feasible
-Use a **simulator as ground truth**: train the world model on simulator data, then compare world-model verdicts with the simulator's real verdicts. No robot needed, everything is measurable, and it scales down to small compute.
+### Setup
+- **Environment:** MuJoCo pick-and-place (SO-101 model, LeRobot-compatible) first; MetaDrive as the driving variant.
+- **Policy set:** 10–20 policies (scripted, BC at varied data sizes and checkpoints, noisy versions, RL checkpoints) with simulator ground-truth success.
+- **World models:** (a) RSSM, (b) JEPA-style latent predictor, (c) small action-conditioned video diffusion or flow model, (d) optionally a LeRobot world-model policy or Cosmos fine-tune.
+- **Judge:** a success classifier or VLM on imagined rollouts, calibrated separately from world-model error.
+- **Metrics:** rank correlation, pairwise accuracy, success bias, action faithfulness, horizon-wise drift, cost per eval vs the simulator.
 
-### Method
-1. **Environment** (pick one first):
-   - *Manipulation:* MuJoCo pick-and-place, reusing the harness planned in `plans/one-shot-benchmark.md` (runs on the M1).
-   - *Driving:* MetaDrive or Duckietown gym (lightweight, CPU-friendly). A driving version connects directly to self-driving and to Paull's Duckietown and driving-simulation work.
-2. **Policy zoo:** 10–20 policies of varied quality: scripted, BC at different data sizes or checkpoints, noisy versions, RL at different steps. Ground-truth success comes from the simulator over many seeds.
-3. **World models:** start with (a) a DreamerV3-style RSSM at 64×64, then (b) a small latent-diffusion or transformer video model, and optionally (c) a JEPA-style latent predictor. Fine-tuning an open video model (Cosmos) comes later, once GPU credits arrive.
-4. **Judge:** a success classifier or VLM that reads the imagined rollout. Calibrate it on real rollouts so judge error is separated from world-model error.
-5. **Metrics:** rank correlation, pairwise accuracy, success-rate bias, an action-faithfulness score (does changing the action change the outcome?), and compute cost per evaluation compared with the simulator.
-
-### Expected contributions
-- A small open benchmark: "world model as evaluator", with ground truth, a policy zoo, and metrics.
-- An empirical map of which world-model errors actually break policy ranking.
-- One or two cheap interventions that measurably improve ranking fidelity.
-- It extends cleanly to real robots (SO-101 via LeRobot) or real driving logs later.
-
-### Compute
-- Weeks 1–6: M1 + CPU (MuJoCo/MetaDrive, small RSSM at low resolution).
-- Weeks 7+: one NVIDIA GPU (Modal, Lambda Research Grant, or a used RTX 3090) for video models.
-
-### Risks
-- A tiny world model is too poor to rank anything. *Mitigation:* that is itself a data point; scale resolution and capacity step by step and plot fidelity vs compute.
-- Judge noise dominates. *Mitigation:* calibrate the judge separately, and also report scores from the simulator-state oracle.
+### Deliverables
+1. `wm-rank` repo: envs, policy set, world models, metrics, one-command reproduction. Released with versions. (G4)
+2. Policy-set and rollout datasets on the Hugging Face Hub. (G4, G6)
+3. A workshop paper or arXiv tech report. (G5)
+4. Upstream PR(s) to LeRobot. (G4)
 
 ---
 
-## Part 3. Other project options (shortlist)
+## Part 5. Side projects (each small, each public)
 
-| # | Project | Fits | Company link |
-|---|---|---|---|
-| **A** | **World model as policy evaluator** (above). *Recommended flagship* | Eval-framework experience, harness work already planned | Wayve, Kite, Veeda |
-| B | **Demo multiplication for one-shot imitation**: use a world model or video model to generate variations of one demo, and measure the gain in success | Extends `one-shot-benchmark.md` | Shiraz, Kite (relighting) |
-| C | **Small-scale self-driving with a world model**: Duckietown/MetaDrive, a learned world model for scenario generation and closed-loop testing, the policy deployed on an edge board (Jetson / RPi) | Embedded C / on-device background, self-driving interest | Wayve; Paull's lab (Duckietown) |
-| D | **World model over sensor time series**: predict industrial or physiological signals under interventions, with anomaly detection as the "evaluation" | ECG/PPG and neuroscience background | KavAI |
-| E | **Fine-tune a small VLA with GRPO, using world-model rollouts as the reward environment** | GRPO / LoRA production experience | WorldEngine (post-training) |
-
-A and C combine well: run A in the driving environment from C, and you have a self-driving project with an industry-relevant question.
+| Project | Size | What | Gaps | Target role |
+|---|---|---|---|---|
+| **S1. Mini V-JEPA on sim video** | 2–3 wks | Train a small JEPA on MuJoCo/MetaDrive video; probe whether embeddings encode physical state (object positions, velocities). Reuse for planning in WM-Rank | G1, G2 | AMI ×2 |
+| **S2. Scaling report** | 1–2 wks | Train the video world model with DDP then FSDP on 2–4 rented GPUs; measure throughput, memory, scaling efficiency; mixed precision, activation checkpointing; blog post | G3 | All |
+| **S3. Auto-labeling pipeline for robot video** | 2–3 wks | Label LeRobot datasets with depth (Depth Anything), segmentation (SAM 2), camera pose and captions (VLM); measure label quality with sim ground truth; publish tool + labeled dataset | G1, G6 | Veeda ML Data |
+| **S4. Efficient world-model inference** | 1–2 wks | Distill or quantize the video world model for faster rollouts; report evals/sec vs fidelity. Reuses the Fast Mode / distillation skill set | G2, G3 | Veeda World Models, AMI RE |
+| **S5. (Optional) Sim fidelity** | ongoing | Deterministic-replay tests and MJCF asset pipeline in MuJoCo; a small CUDA/Warp kernel exercise | G7 | Veeda Sim |
 
 ---
 
-## Part 4. 1:1 course plan (12 weeks, ~10–12 h/week)
+## Part 6. Timeline (16 weeks, ~12–15 h/week)
 
-Format: each week has **read** (2–3 papers), **build** (one runnable milestone), and **report** (a one-page note: what I did, results, next questions). The reports are what a supervisor would review.
+Each week: **read** 2–3 papers · **build** one milestone · **ship** one public thing (PR, commit to a release, blog post) · **one-page report**.
 
-| Week | Theme | Read | Build |
-|---|---|---|---|
-| 1 | Foundations | Ha & Schmidhuber "World Models" (2018); LeCun "A Path Towards Autonomous Machine Intelligence"; a 2026 survey ("World Model for Robot Learning", arXiv 2605.00080) | Set up env (MuJoCo or MetaDrive); random + scripted policy; log trajectories |
-| 2 | Latent dynamics + RL | PlaNet, DreamerV3, Dreamer 4 | Train a small RSSM on logged data; visualize open-loop predictions |
-| 3 | Planning in latent space | TD-MPC2, V-JEPA 2-AC | MPC/CEM planner on your RSSM; compare with the scripted policy |
-| 4 | Video generation basics | DDPM, latent diffusion, DiT; flow matching | Tiny action-conditioned video diffusion model at 64×64 |
-| 5 | Big generative world models | Genie / Genie 3, Cosmos tech report, GAIA-2/3 | Policy zoo: 10+ policies with ground-truth success |
-| 6 | World models as evaluators | RoboWorld, PiL-World, 1X world-model eval posts, Waymo World Model blog | **v0 result:** rank correlation of RSSM-based eval vs simulator |
-| 7 | Failure modes | DreamTrue (action faithfulness), StressDream, "Plausible Future, Wrong Choice" | Action-faithfulness and drift metrics; per-horizon analysis |
-| 8 | World-action models | Cosmos Policy, π0.7 notes, Fast-WAM, StageWAM | Video model vs RSSM evaluator at matched compute (needs GPU) |
-| 9 | Interventions I | Counterfactual / off-policy data papers | Train with failure data + counterfactual actions; re-measure ranking |
-| 10 | Interventions II | Uncertainty and ensembles in model-based RL (PETS, MOPO) | Uncertainty flag; ranking on "trusted" rollouts only |
-| 11 | Toward the real world | LeRobot / SO-101 papers, real-to-sim (Kite twins, Gaussian splats) | Optional: small real or log-replay test; write up limitations |
-| 12 | Write-up | — | Short paper / tech report + open-source repo + 10-minute talk |
+| Weeks | Flagship (WM-Rank) | Open source | Side project | Public output |
+|---|---|---|---|---|
+| 1–2 | Env + scripted/BC/RL policy set; ground-truth success | LeRobot setup; first doc/bug PRs | — | First LeRobot PR; repo skeleton public |
+| 3–4 | RSSM world model; first ranking numbers | Issue + design for world-model eval metrics | S1 Mini V-JEPA | Blog: "Does a tiny world model rank policies correctly?" |
+| 5–6 | JEPA latent model in WM-Rank; failure-mode metrics | Eval-metrics PR to LeRobot | S1 wrap-up | **Checkpoint: v0 results** (share with potential supervisor) |
+| 7–8 | Video diffusion/flow world model (GPU) | Address PR review | S2 scaling report | Blog: scaling report |
+| 9–10 | Interventions: failure data, counterfactuals, re-anchoring, uncertainty | Secondary repo (V-JEPA 2 or MuJoCo) | S3 auto-labeling | Labeled dataset on HF Hub |
+| 11–12 | MetaDrive variant; final experiments | Upstream WM-Rank example to LeRobot | S4 efficient inference | `wm-rank` v0.1 release |
+| 13–14 | Write-up | — | — | arXiv / workshop submission |
+| 15–16 | Buffer: reviews, polish, talk | Maintain PRs | — | 10-min talk + resume update |
 
-**Deliverables:** weekly one-pagers, a public repo (env + policy zoo + world models + metrics), and a final 6–8 page report. The week 6 result is a natural checkpoint to share with a potential supervisor.
+### Reading list (by phase)
+- **Foundations:** Ha & Schmidhuber 2018; LeCun "Path Towards AMI"; World Model for Robot Learning survey (arXiv 2605.00080)
+- **Latent dynamics / planning:** PlaNet, DreamerV3, Dreamer 4, TD-MPC2, V-JEPA 2 / 2-AC
+- **Generative:** DDPM, latent diffusion, DiT, flow matching; Genie / Genie 3, Cosmos, GAIA-2/3
+- **Evaluation:** WorldEval, WorldArena, RoboWorld, PiL-World, *From Generation to Simulation*, Waymo World Model blog
+- **Failure modes / WAMs:** DreamTrue, StressDream, *Plausible Future, Wrong Choice*, Cosmos Policy, Fast-WAM, OpenWAM
+- **Uncertainty:** PETS, MOPO
+
+---
+
+## Part 7. What the resume can say after 16 weeks
+
+- *"Built and open-sourced WM-Rank, a benchmark measuring when learned world models can be trusted to evaluate robot policies (RSSM, JEPA and video diffusion models; N policies; simulator ground truth)."* (G1, G2, G4)
+- *"Contributor to Hugging Face LeRobot: world-model evaluation metrics, …"* (G4)
+- *"Trained video world models with FSDP across 4 GPUs; X× throughput at Y% scaling efficiency."* (G3)
+- *"Auto-labeling pipeline (depth, segmentation, pose, captions) for robot video; released labeled dataset on HF Hub."* (G6)
+- *"[Paper title], arXiv / workshop 2027."* (G5)
+
+That covers G1–G6 for the AMI Research Engineer and the Veeda World Models and ML Data roles. G7 (Veeda Simulation) stays partial unless S5 grows.
+
+---
+
+## Part 8. Compute
+
+| Phase | Hardware | Cost |
+|---|---|---|
+| Weeks 1–6 (env, policy set, RSSM, small JEPA, LeRobot PRs) | M1 + CPU | $0 |
+| Weeks 7–12 (video world model, interventions, labeling) | 1 × 24 GB GPU (rented 4090/A10/L4, or used 3090) | ~150–300 GPU-h ≈ $100–250 rented |
+| S2 scaling report | 2–4 GPUs for a few hours | ~$50–100 |
+| Optional Cosmos fine-tune | A100/H100 80 GB | ~$100–300 |
+
+Apply for free credits now (Modal, Lambda Research Grant, Kaggle; see `one-shot-benchmark.md`). Estimates are approximate; check current prices.
 
 ---
 
 ## Sources
-- [World Model for Robot Learning: A Comprehensive Survey (arXiv 2605.00080)](https://arxiv.org/html/2605.00080v1)
-- [StageWAM](https://arxiv.org/pdf/2608.10780) · [Motubrain](https://arxiv.org/pdf/2604.27792) · [PRIME W0](https://arxiv.org/pdf/2610.39528) · [RoboCoach](https://arxiv.org/pdf/2609.39685) · [Plausible Future, Wrong Choice](https://arxiv.org/pdf/2610.28431)
-- [MIT Technology Review, Oct 2026](https://www.technologyreview.com/2026/10/08/1145923/ai-breakthroughs-in-robotics-wont-change-your-life-any-time-soon/)
-- [Genie (Wikipedia)](https://en.wikipedia.org/wiki/Genie_(world_model)) · [Google AI models Oct–Nov 2026](https://trevorheshka.com/blog/google-ai-models-oct-nov-2026/) · [V-JEPA 2 (Meta)](https://ai.meta.com/research/vjepa/) · [36kr: 32 world models](https://eu.36kr.com/en/p/4073451656992641)
+- [World Model for Robot Learning survey (arXiv 2605.00080)](https://arxiv.org/html/2605.00080v1) · [OpenWAM](https://arxiv.org/pdf/2610.07922) · [Open-HumanWAM](https://arxiv.org/pdf/2611.06817) · [From Generation to Simulation](https://arxiv.org/pdf/2608.23070) · [LingBot-World](https://github.com/robbyant/lingbot-world)
+- [LeRobot v0.6.0 release post](https://huggingface.co/blog/lerobot-release-v060) · [LeRobot on PyPI](https://pypi.org/project/lerobot/) · [LeRobot v0.6.0 world models (Substack)](https://topicqueue.substack.com/p/lerobot-v060-adds-world-models-reward)
+- [StageWAM](https://arxiv.org/pdf/2608.10780) · [Motubrain](https://arxiv.org/pdf/2604.27792) · [Plausible Future, Wrong Choice](https://arxiv.org/pdf/2610.28431) · [MIT Technology Review, Oct 2026](https://www.technologyreview.com/2026/10/08/1145923/ai-breakthroughs-in-robotics-wont-change-your-life-any-time-soon/)
+- [Genie (Wikipedia)](https://en.wikipedia.org/wiki/Genie_(world_model)) · [V-JEPA 2 (Meta)](https://ai.meta.com/research/vjepa/) · [Best world models 2026 (LTX)](https://ltx.io/blog/best-world-models)
 - [Wayve GAIA-3](https://wayve.ai/thinking/gaia-3/) · [Wayve GAIA-4](https://wayve.ai/thinking/gaia-4/) · [Waymo World Model blog](https://waymo.com/blog/2026/02/the-waymo-world-model-a-new-frontier-for-autonomous-driving-simulation/)
-- [RoboWorld](https://arxiv.org/pdf/2607.01060) · [OSCAR](https://arxiv.org/pdf/2606.04463) · [DreamTrue](https://arxiv.org/pdf/2610.12468) · [StressDream](https://arxiv.org/pdf/2606.00267) · [PiL-World](https://arxiv.org/pdf/2606.05773) · [GreenWAM](https://arxiv.org/pdf/2610.18774)
-- [lerobot-lewam (SO-101 world action model)](https://github.com/lukehollis/lerobot-lewam) · [SO-101 VLA benchmarking](https://arxiv.org/pdf/2606.08881) · [SO-101 Bench](https://arxiv.org/pdf/2610.36420)
+- [RoboWorld](https://arxiv.org/pdf/2607.01060) · [OSCAR](https://arxiv.org/pdf/2606.04463) · [DreamTrue](https://arxiv.org/pdf/2610.12468) · [StressDream](https://arxiv.org/pdf/2606.00267) · [PiL-World](https://arxiv.org/pdf/2606.05773) · [lerobot-lewam](https://github.com/lukehollis/lerobot-lewam)
